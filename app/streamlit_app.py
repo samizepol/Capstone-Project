@@ -9,6 +9,7 @@ import components as ui
 import data_loader as dl
 
 st.set_page_config(page_title="Paraguay Rainfall Projections", page_icon="🌧️", layout="wide")
+ui.inject_css()
 
 change = dl.load_change()
 series = dl.load_series()
@@ -49,8 +50,8 @@ def unit(season: str) -> str:
 
 # ------------------------------------------------------------------ Overview
 if page == "Overview":
-    st.title("Rainfall projections for Paraguay")
-    st.caption("Multi-model analysis of the Chaco and Oriental regions under RCP4.5 and RCP8.5")
+    ui.page_header("Rainfall projections for Paraguay",
+                   "Multi-model analysis of the Chaco and Oriental regions under RCP4.5 and RCP8.5")
     ui.kpis([("Climate models", len(MODELS)), ("Scenarios", len(SCENS)),
              ("Regions", len(REGIONS)), ("Analysis windows", len(WINDOWS))])
     st.markdown(
@@ -76,8 +77,8 @@ if page == "Overview":
 
 # ------------------------------------------------------------ Historical baseline
 elif page == "Historical baseline":
-    st.title("Historical baseline")
-    st.caption(f"Model-simulated rainfall, {BASELINE}. These are model simulations, not observations.")
+    ui.page_header("Historical baseline",
+                   f"Model-simulated rainfall, {BASELINE}. These are model simulations, not observations.")
     base = change[(change["window"] == list(WINDOWS)[0])]
     base = base[base["scen"] == SCENS[0]]
     st.subheader("Mean annual rainfall")
@@ -91,7 +92,7 @@ elif page == "Historical baseline":
 
 # ------------------------------------------------------ Projections and change
 elif page == "Projections and change":
-    st.title("Projections and change")
+    ui.page_header("Projections and change", "Time series, change vs baseline and seasonal view")
     region, scen, window, season, models = filters(multi_models=True)
     info = WINDOWS[window]
     sel = change[(change["region"] == region) & (change["window"] == window)
@@ -113,8 +114,7 @@ elif page == "Projections and change":
                                    horizontal=True)
             metric = "change_pct" if metric_name.startswith("Relative") else "change_mm"
             st.plotly_chart(ui.change_bar(sel, metric), width="stretch")
-            st.dataframe(ui.direction_table(sel[sel["scen"] == scen]), hide_index=True,
-                         width="stretch")
+            st.dataframe(ui.direction_table(sel[sel["scen"] == scen]), width="stretch")
             st.caption("Percent changes can look large when the baseline is small (for example Chaco winter), "
                        "so check the absolute change too.")
         with t3:
@@ -132,7 +132,7 @@ elif page == "Projections and change":
 
 # ------------------------------------------------------- Agreement and trends
 elif page == "Agreement and trends":
-    st.title("Model agreement and trends")
+    ui.page_header("Model agreement and trends", "Do the four models agree on the direction of change?")
     region, scen, window, season, _ = filters()
     st.caption(f"{region} · {dl.scen_label(scen)} · {WINDOWS[window]['label']} · {dl.season_label(season)}")
     ag = agreement[(agreement["region"] == region) & (agreement["scen"] == scen)
@@ -144,7 +144,7 @@ elif page == "Agreement and trends":
     sel = change[(change["region"] == region) & (change["scen"] == scen)
                  & (change["window"] == window) & (change["season"] == season)]
     st.subheader("Direction of change by model")
-    st.dataframe(ui.direction_table(sel), hide_index=True, width="stretch")
+    st.dataframe(ui.direction_table(sel), width="stretch")
     st.subheader("Agreement overview for this window")
     st.caption("Each cell shows how many models share the majority direction (↑ wetter, ↓ drier, "
                "↔ split). 4/4 or 3/4 is agreement; 2/4 is a split.")
@@ -158,7 +158,7 @@ elif page == "Agreement and trends":
 
 # ------------------------------------------------- Validation and limitations
 else:
-    st.title("Validation")
+    ui.page_header("Validation", "How well do the models reproduce observed rainfall?")
     st.subheader("Comparison with CHIRPS observations (1981–2005)")
     table = dl.find_asset("chirps_validation.csv")
     if table is None:
@@ -171,4 +171,3 @@ else:
             p = dl.find_asset(name)
             if p:
                 st.image(str(p), caption=cap)
-
